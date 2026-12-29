@@ -2,7 +2,7 @@ name: bootstrap-unzip
 on:
   workflow_dispatch:
   push:
-    paths: ['zhihe-source.zip']
+    paths: ['bingqilin-source.zip']
 permissions:
   contents: write
 jobs:
@@ -13,19 +13,22 @@ jobs:
       - name: Unzip source over repo
         run: |
           set -e
-          test -f zhihe-source.zip
+          test -f bingqilin-source.zip
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q zhihe-source.zip -d /tmp/src
-          if [ -d /tmp/src/zhihe-source ]; then cp -a /tmp/src/zhihe-source/. .; else cp -a /tmp/src/. .; fi
-          rm -f zhihe-source.zip
+          unzip -q bingqilin-source.zip -d /tmp/src
+          rm -rf app license-tool
+          find . -maxdepth 1 -name '*.md' -delete
+          if [ -d /tmp/src/bingqilin-source ]; then cp -a /tmp/src/bingqilin-source/. .; else cp -a /tmp/src/. .; fi
+          rm -f bingqilin-source.zip
           rm -rf keys
           find . -name '*.jks' -delete
           find . -name '*.keystore' -delete
           find . -name 'id_rsa*' -delete
           find . -name '*.pem' -delete
           if [ -f .github/workflows/build.yml ]; then mv .github/workflows/build.yml build.txt; fi
+          grep -rn '知禾' --exclude-dir=.git . || echo 'no old name found'
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
           git add -A
-          git commit -m 'Unzip zhihe-source.zip' || echo 'nothing to commit'
+          git commit -m 'Unzip bingqilin-source.zip' || echo 'nothing to commit'
           git push
