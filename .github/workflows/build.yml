@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build-ios:
     name: iOS unsigned IPA (${{ matrix.name }})
-    runs-on: macos-15
+    runs-on: macos-14
     strategy:
       fail-fast: false
       matrix:
