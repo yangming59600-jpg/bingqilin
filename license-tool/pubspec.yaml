@@ -1,0 +1,35 @@
+name: zhihe_license
+description: 知禾授权管理 — 离线生成知禾一机一码激活码（仅授权方本人使用）。
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # 本地数据库：授权记录 + 私钥设置（应用沙盒内）
+  sqflite: ^2.4.1
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  # 分享导出文件（记录备份 / 私钥备份）
+  share_plus: ^10.1.4
+  # 选择导入文件（记录备份 / 私钥备份）
+  file_picker: ^8.1.7
+  # SHA-256：记录备份完整性校验
+  crypto: ^3.0.6
+  # Ed25519 签名（纯 Dart 实现，离线可用）
+  cryptography: ^2.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

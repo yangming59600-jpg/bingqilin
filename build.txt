@@ -1,0 +1,382 @@
+# 知禾 + 知禾授权管理：GitHub Actions 打包
+# - macos：未签名 IPA（flutter build ios --no-codesign 后打包 Payload）
+# - ubuntu：APK（flutter build apk --release）
+# 仓库根目录即 zhihe/，两个 Flutter 工程分别在 app/ 与 license-tool/。
+name: Build ZhiHe
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: iOS unsigned IPA (${{ matrix.name }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: app
+            name: zhihe
+            ipa_name: 知禾-unsigned.ipa
+            display_name: 知禾
+          - dir: license-tool
+            name: license-tool
+            ipa_name: 知禾授权管理-unsigned.ipa
+            display_name: 知禾授权管理
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      # 平台目录补齐：工程手写 android/ios；若缺失用 flutter create 生成，
+      # 先备份 lib/ 与 pubspec.yaml，生成后恢复，确保不覆盖业务代码与依赖声明。
+      - name: Ensure platform dirs (flutter create if missing)
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d ios ] && [ -d android ]; then
+            echo "ios/ and android/ already present, skip flutter create."
+          else
+            echo "Platform dir missing, running flutter create to fill in..."
+            BACKUP_DIR="$(mktemp -d)"
+            cp -R lib "$BACKUP_DIR/lib"
+            cp pubspec.yaml "$BACKUP_DIR/pubspec.yaml"
+            [ -f pubspec.lock ] && cp pubspec.lock "$BACKUP_DIR/pubspec.lock" || true
+            [ -f analysis_options.yaml ] && cp analysis_options.yaml "$BACKUP_DIR/analysis_options.yaml" || true
+            flutter create --platforms=android,ios --org com.zhihe .
+            rm -rf lib
+            cp -R "$BACKUP_DIR/lib" lib
+            cp "$BACKUP_DIR/pubspec.yaml" pubspec.yaml
+            [ -f "$BACKUP_DIR/pubspec.lock" ] && cp "$BACKUP_DIR/pubspec.lock" pubspec.lock || true
+            [ -f "$BACKUP_DIR/analysis_options.yaml" ] && cp "$BACKUP_DIR/analysis_options.yaml" analysis_options.yaml || true
+            # flutter create 生成的默认测试与业务无关，移除以免误导
+            rm -f test/widget_test.dart
+            echo "Platform dirs ready:"
+            ls -d ios android
+          fi
+
+
+      # 全中文：桌面名称、系统权限弹窗、语言区域都设简体中文
+      - name: Patch iOS Info.plist (Chinese)
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PLIST="ios/Runner/Info.plist"
+          PB=/usr/libexec/PlistBuddy
+          set_key() {
+            "$PB" -c "Set :$1 $2" "$PLIST" 2>/dev/null || "$PB" -c "Add :$1 string $2" "$PLIST"
+          }
+          set_key CFBundleDisplayName "${{ matrix.display_name }}"
+          set_key CFBundleName "${{ matrix.display_name }}"
+          set_key CFBundleDevelopmentRegion "zh_CN"
+          set_key NSCameraUsageDescription "${{ matrix.display_name }}需要使用相机拍摄商品照片"
+          set_key NSPhotoLibraryUsageDescription "${{ matrix.display_name }}需要访问相册选择商品照片"
+          set_key NSPhotoLibraryAddUsageDescription "${{ matrix.display_name }}需要保存图片到相册"
+          "$PB" -c "Delete :CFBundleLocalizations" "$PLIST" 2>/dev/null || true
+          "$PB" -c "Add :CFBundleLocalizations array" "$PLIST"
+          "$PB" -c "Add :CFBundleLocalizations:0 string zh_CN" "$PLIST"
+          "$PB" -c "Print" "$PLIST" | grep -A2 -E "DisplayName|DevelopmentRegion|Localizations|UsageDescription" || true
+
+      - name: Pub get
+        working-directory: ${{ matrix.dir }}
+        run: flutter pub get
+
+      # 真正免签名：去掉 flutter create 生成的 team/自动签名要求
+      - name: Patch iOS project for unsigned build
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PBX="ios/Runner.xcodeproj/project.pbxproj"
+          # 删除 DevelopmentTeam，签名方式改 Manual，关掉签名要求
+          sed -i '' -E '/DevelopmentTeam/d' "$PBX"
+          sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' "$PBX"
+          # 在每个 buildSettings 块注入免签名设置（若尚不存在）
+          if ! grep -q CODE_SIGNING_ALLOWED "$PBX"; then
+            sed -i '' -E 's/(buildSettings = \{)/\1\n                CODE_SIGNING_ALLOWED = NO;\n                CODE_SIGNING_REQUIRED = NO;\n                CODE_SIGN_IDENTITY = "";/' "$PBX"
+          fi
+          grep -n "CODE_SIGN" "$PBX" | head -20 || true
+
+      - name: Build iOS (no codesign)
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 先让 Flutter 生成配置并 pod install，再用 xcodebuild 免签名编译
+          flutter build ios --release --no-codesign --config-only
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/ios_derived \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM=""
+
+      # 未签名 IPA 打包：Payload/Runner.app -> zip 为 .ipa
+      # 注意：未签名 IPA 不能直接安装，需用户用自己的证书/自签工具签名。
+      - name: Package unsigned IPA
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios_derived/Build/Products/Release-iphoneos/Runner.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Runner.app not found, searching build/ios ..."
+            find build -maxdepth 6 -name "*.app" -print
+            APP_PATH="$(find build -maxdepth 6 -name '*.app' | head -n 1)"
+          fi
+          test -n "$APP_PATH" && test -d "$APP_PATH"
+          echo "Packaging $APP_PATH"
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          rm -f "${{ matrix.ipa_name }}"
+          zip -r -q "${{ matrix.ipa_name }}" Payload
+          rm -rf Payload
+          ls -lh "${{ matrix.ipa_name }}"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-unsigned-ipa
+          path: ${{ matrix.dir }}/${{ matrix.ipa_name }}
+          if-no-files-found: error
+
+  build-android:
+    name: Android APK (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: app
+            name: zhihe
+            apk_name: 知禾.apk
+            display_name: 知禾
+          - dir: license-tool
+            name: license-tool
+            apk_name: 知禾授权管理.apk
+            display_name: 知禾授权管理
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Ensure platform dirs (flutter create if missing)
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d ios ] && [ -d android ]; then
+            echo "ios/ and android/ already present, skip flutter create."
+          else
+            echo "Platform dir missing, running flutter create to fill in..."
+            BACKUP_DIR="$(mktemp -d)"
+            cp -R lib "$BACKUP_DIR/lib"
+            cp pubspec.yaml "$BACKUP_DIR/pubspec.yaml"
+            [ -f pubspec.lock ] && cp pubspec.lock "$BACKUP_DIR/pubspec.lock" || true
+            [ -f analysis_options.yaml ] && cp analysis_options.yaml "$BACKUP_DIR/analysis_options.yaml" || true
+            flutter create --platforms=android,ios --org com.zhihe .
+            rm -rf lib
+            cp -R "$BACKUP_DIR/lib" lib
+            cp "$BACKUP_DIR/pubspec.yaml" pubspec.yaml
+            [ -f "$BACKUP_DIR/pubspec.lock" ] && cp "$BACKUP_DIR/pubspec.lock" pubspec.lock || true
+            [ -f "$BACKUP_DIR/analysis_options.yaml" ] && cp "$BACKUP_DIR/analysis_options.yaml" analysis_options.yaml || true
+            rm -f test/widget_test.dart
+            echo "Platform dirs ready:"
+            ls -d ios android
+          fi
+
+
+
+      # 全中文：安卓桌面名称设中文
+      - name: Patch Android label (Chinese)
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i -E 's/android:label="[^"]*"/android:label="${{ matrix.display_name }}"/' "$MANIFEST"
+          grep -n "android:label" "$MANIFEST"
+          # 纯离线：移除联网权限（主清单），不联网
+          sed -i -E '/android.permission.INTERNET/d' "$MANIFEST"
+          ! grep -q "android.permission.INTERNET" "$MANIFEST"
+
+      # compileSdk/targetSdk 提到 36（新版 androidx 依赖要求），两个 App 一致（matrix 分别跑 app 与 license-tool）
+      - name: Patch Android SDK versions
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in android/app/build.gradle android/app/build.gradle.kts; do
+            [ -f "$f" ] || continue
+            echo "Patching $f"
+            # Groovy / Kotlin DSL 两种写法都覆盖：flutter.xxxVersion 变量与数字
+            # kts: compileSdk = flutter.compileSdkVersion / targetSdk = flutter.targetSdkVersion
+            # groovy: compileSdkVersion flutter.compileSdkVersion / compileSdk 35 等
+            sed -i -E 's/compileSdk(Version)?[[:space:]]*=?[[:space:]]*(flutter\.compileSdkVersion|[0-9]+)/compileSdk = 36/g' "$f"
+            sed -i -E 's/targetSdk(Version)?[[:space:]]*=?[[:space:]]*(flutter\.targetSdkVersion|[0-9]+)/targetSdk = 36/g' "$f"
+            sed -i -E 's/minSdk(Version)?[[:space:]]*=?[[:space:]]*(flutter\.minSdkVersion|[0-9]+)/minSdk = 24/g' "$f"
+            grep -nE 'compileSdk|targetSdk|minSdk' "$f" || true
+            # 校验必须真的改到 36，没改到就让 job 失败暴露问题，不假装成功
+            grep -qE 'compileSdk[[:space:]]*=[[:space:]]*36' "$f"
+            grep -qE 'targetSdk[[:space:]]*=[[:space:]]*36' "$f"
+          done
+          # 若 manifest 带 enableOnBackInvokedCallback 且仍报错的兜底：compileSdk36 已支持，保留属性
+
+      # 插件子工程（sqflite_android compileSdk 35、file_picker 34 等）也要统一到 36，
+      # 否则 checkReleaseAarMetadata 因 androidx 依赖要求 compileSdk 36 而失败。
+      # 用 Gradle init 脚本覆盖所有子工程：init 脚本在工程求值前注册 afterEvaluate，
+      # 回调在插件 android{} 配置之后、AGP 定版 variant 之前执行，改值能生效。
+      # init.d 对 matrix 两个 App（app / license-tool）都生效，与 Groovy/Kotlin DSL 无关。
+      - name: Patch all Android subprojects SDK (plugins)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/zhihe-sdk.gradle" <<'GRADLE_EOF'
+          // ZhiHe: unify compileSdk 36 / targetSdk 36 / minSdk 24 for app + all plugin subprojects
+          allprojects { project ->
+              // ZhiHe: lintVital crashes with this AGP/JDK combo (NoSuchMethodError List.removeLast, run #17); skip vital lint in CI
+              project.tasks.matching { it.name.startsWith('lintVital') }.configureEach { enabled = false }
+              project.afterEvaluate {
+                  def androidExt = project.extensions.findByName('android')
+                  if (androidExt != null) {
+                      try {
+                          androidExt.compileSdkVersion(36)
+                      } catch (Exception e1) {
+                          try {
+                              androidExt.setCompileSdk(36)
+                          } catch (Exception e2) {
+                              println "ZhiHe SDK patch FAILED compileSdk ${project.path}: ${e2.message}"
+                          }
+                      }
+                      try {
+                          androidExt.defaultConfig.targetSdkVersion(36)
+                      } catch (Exception e) {
+                          println "ZhiHe SDK patch targetSdk skipped ${project.path}: ${e.message}"
+                      }
+                      try {
+                          androidExt.defaultConfig.minSdkVersion(24)
+                      } catch (Exception e) {
+                          println "ZhiHe SDK patch minSdk skipped ${project.path}: ${e.message}"
+                      }
+                      try {
+                          println "ZhiHe SDK patch: ${project.path} compileSdk=${androidExt.compileSdk} targetSdk=${androidExt.defaultConfig.targetSdk} minSdk=${androidExt.defaultConfig.minSdk}"
+                      } catch (Exception e) {
+                          println "ZhiHe SDK patch applied: ${project.path}"
+                      }
+                  }
+              }
+          }
+          GRADLE_EOF
+          echo "Init script written:"
+          cat "$HOME/.gradle/init.d/zhihe-sdk.gradle"
+
+      - name: Pub get
+        working-directory: ${{ matrix.dir }}
+        run: flutter pub get
+
+      # 插件 compileSdk 低于 36 会让 checkReleaseAarMetadata 失败（androidx 依赖要求 36）：
+      # file_picker 写死 34（Build #9 两安卓 job 失败，改后授权工具安卓已成功）；
+      # sqflite_android 仍为 35（知禾安卓失败）——上一版只改写死数字且只校验 file_picker，
+      # 没覆盖 sqflite 的写法。init.d 的 afterEvaluate 改值未生效，故在 pub get 后直接改
+      # pub cache 里所有插件的 build.gradle(.kts)，覆盖全部写法：
+      # 写死数字（compileSdk = 35 / compileSdkVersion 34 / compileSdk 35）、
+      # 括号形式（compileSdkVersion(35)）、变量形式（flutter.compileSdkVersion 等，
+      # Flutter 默认值可能仍是 35）。改完逐文件校验，任一插件仍 <36 就让 job 失败暴露。
+      - name: Patch plugin compileSdk to 36 (pub cache)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PUB_CACHE_DIR="${PUB_CACHE:-$HOME/.pub-cache}"
+          echo "Pub cache: $PUB_CACHE_DIR"
+          mapfile -d '' FILES < <(find "$PUB_CACHE_DIR/hosted" \( -name "build.gradle" -o -name "build.gradle.kts" \) -print0)
+          echo "Plugin build files found: ${#FILES[@]}"
+          for f in "${FILES[@]}"; do
+            if grep -qE 'compileSdk' "$f"; then
+              echo "Before: $f"
+              grep -HnE 'compileSdk' "$f" || true
+              # 变量形式：compileSdk = flutter.compileSdkVersion / rootProject.ext.xxx / 版本目录 .get().toInt()
+              sed -i -E 's/(compileSdk(Version)?([[:space:]]*=[[:space:]]*|[[:space:]]+))[A-Za-z_][A-Za-z0-9_.]*(\.get\(\))?(\.toInt\(\))?/\136/g' "$f"
+              # 括号形式：compileSdkVersion(35) / compileSdk(35)
+              sed -i -E 's/(compileSdk(Version)?[[:space:]]*\()[0-9]+(\))/\136\3/g' "$f"
+              # 写死数字：compileSdk = 35 / compileSdkVersion 34 / compileSdk 35
+              sed -i -E 's/(compileSdk(Version)?[[:space:]]*=?[[:space:]]*)[0-9]+([^0-9]|$)/\136\3/g' "$f"
+              echo "After: $f"
+              grep -HnE 'compileSdk' "$f" || true
+            fi
+          done
+          # 校验：所有插件不得再有 compileSdk <36 或变量形式，含 sqflite_android / file_picker
+          FAIL=0
+          for f in "${FILES[@]}"; do
+            if grep -qE 'compileSdk(Version)?([[:space:]]*=[[:space:]]*|[[:space:]]+)[A-Za-z_]|compileSdk(Version)?[[:space:]]*\(?[[:space:]]*=?[[:space:]]*(2[0-9]|3[0-5])([^0-9]|$)' "$f"; then
+              echo "ERROR: compileSdk still below 36 in $f"
+              grep -HnE 'compileSdk' "$f" || true
+              FAIL=1
+            fi
+          done
+          for pkg in sqflite_android file_picker; do
+            echo "$pkg compileSdk after patch:"
+            grep -rnE 'compileSdk' "$PUB_CACHE_DIR"/hosted/pub.dev/${pkg}-*/android/build.gradle* 2>/dev/null || echo "  ($pkg not in pub cache for this app, skipped)"
+          done
+          test "$FAIL" -eq 0
+          echo "All plugin compileSdk patched to 36."
+
+      - name: Build APK (release)
+        working-directory: ${{ matrix.dir }}
+        run: flutter build apk --release
+
+      - name: Rename APK
+        working-directory: ${{ matrix.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="build/app/outputs/flutter-apk/app-release.apk"
+          test -f "$SRC"
+          cp "$SRC" "${{ matrix.apk_name }}"
+          ls -lh "${{ matrix.apk_name }}"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-apk
+          path: ${{ matrix.dir }}/${{ matrix.apk_name }}
+          if-no-files-found: error

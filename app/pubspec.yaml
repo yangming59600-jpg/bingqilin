@@ -1,0 +1,39 @@
+name: zhihe
+description: 知禾
+publish_to: 'none'
+version: 1.0.0+1
+
+# App 名：知禾；包名 com.zhihe.app
+# 平台目录由 CI 执行 flutter create --org com.zhihe --project-name zhihe . 补齐，
+# 再把 AndroidManifest 的 label / iOS Info.plist 的 CFBundleDisplayName 改为「知禾」。
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  sqflite: ^2.3.0
+  path_provider: ^2.1.0
+  path: ^1.9.0
+  image_picker: ^1.0.7
+  archive: ^3.4.0
+  crypto: ^3.0.3
+  encrypt: ^5.0.3
+  share_plus: ^7.2.0
+  file_picker: ^8.1.7
+  csv: ^5.1.1
+  intl: ^0.20.2
+  cryptography: ^2.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
