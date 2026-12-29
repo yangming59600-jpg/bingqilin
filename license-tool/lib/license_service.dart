@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 
-/// 知禾授权签名核心。
+/// 冰淇淋授权签名核心。
 ///
 /// 激活码格式（必须与主 App 一致）：
 ///   base64url(payloadJson) + '.' + base64url(ed25519签名(payloadJson字节))
@@ -100,8 +100,8 @@ class LicenseService {
     final derived = hexEncode(publicKey.bytes);
     if (derived != expectedPublicKeyHex) {
       throw const FormatException(
-        '这把私钥与知禾软件的公钥不匹配，已拒绝导入。\n'
-        '请确认粘贴的是知禾授权私钥种子（32 字节十六进制），不要混入其他密钥。',
+        '这把私钥与冰淇淋软件的公钥不匹配，已拒绝导入。\n'
+        '请确认粘贴的是冰淇淋授权私钥种子（32 字节十六进制），不要混入其他密钥。',
       );
     }
     return hex;
@@ -118,21 +118,23 @@ class LicenseService {
   static const Set<String> _iosTokens = {'IOS', 'IPHONE', 'APPLE', 'I'};
   static const Set<String> _androidTokens = {'ANDROID', 'AND', 'A'};
 
-  /// 规范机器码：去掉平台段，只保留 ZH-XXXX-XXXX-XXXX-XXXX。
+  /// 规范机器码：去掉平台段，只保留 BQL-XXXX-XXXX-XXXX-XXXX（旧 ZH- 自动转 BQL-）。
   /// 主 App 机器码无平台段，签发 payload 必须用规范码，
   /// 否则带平台段生成的激活码在主 App 会报机器码不匹配。
   static String canonicalMachineCode(String input) {
-    return normalizeMachineCode(input)
+    var code = normalizeMachineCode(input)
         .split('-')
         .where((p) => !_iosTokens.contains(p) && !_androidTokens.contains(p))
         .join('-');
+    if (code.startsWith('ZH-')) code = 'BQL-${code.substring(3)}';
+    return code;
   }
 
   /// 从机器码识别平台。识别规则：
-  /// - ZH-IOS-XXXX-XXXX-XXXX-XXXX / ZH-IPHONE-… / ZH-I-… → iOS
-  /// - ZH-ANDROID-… / ZH-AND-… / ZH-A-… → Android
-  /// - IOS-ZH-… / ANDROID-ZH-…（平台段在最前）同样识别
-  /// - ZH-XXXX-XXXX-XXXX-XXXX（无平台段）→ 返回 null，由使用者手动选。
+  /// - BQL-IOS-XXXX-XXXX-XXXX-XXXX / BQL-IPHONE-… / BQL-I-… → iOS
+  /// - BQL-ANDROID-… / BQL-AND-… / BQL-A-… → Android
+  /// - IOS-BQL-… / ANDROID-BQL-…（平台段在最前）同样识别
+  /// - BQL-XXXX-XXXX-XXXX-XXXX（无平台段，旧 ZH- 亦可）→ 返回 null，由使用者手动选。
   static String? detectPlatform(String machineCode) {
     final parts = normalizeMachineCode(machineCode).split('-');
     for (final part in parts) {
@@ -143,30 +145,30 @@ class LicenseService {
   }
 
   /// 校验机器码格式。合法形式：
-  /// - ZH-XXXX-XXXX-XXXX-XXXX
-  /// - ZH-<平台段>-XXXX-XXXX-XXXX-XXXX（平台段为 IOS/ANDROID 等字母段）
-  /// - <平台段>-ZH-XXXX-XXXX-XXXX-XXXX-XXXX
+  /// - BQL-XXXX-XXXX-XXXX-XXXX（旧 ZH-XXXX… 亦可，自动转 BQL-）
+  /// - BQL-<平台段>-XXXX-XXXX-XXXX-XXXX（平台段为 IOS/ANDROID 等字母段）
+  /// - <平台段>-BQL-XXXX-XXXX-XXXX-XXXX-XXXX
   /// 其中 XXXX 为 4 位大写字母/数字。返回 null 表示合法，否则返回错误说明。
   static String? validateMachineCode(String input) {
     final code = normalizeMachineCode(input);
     if (code.isEmpty) return '请先输入或粘贴机器码。';
     final parts = code.split('-');
-    // 去掉平台段后，剩下的必须是 ZH + 四组四位码（与主App一致）。
+    // 去掉平台段后，剩下的必须是 BQL（或改名前旧 ZH）+ 四组四位码。
     final core = parts
         .where((p) => !_iosTokens.contains(p) && !_androidTokens.contains(p))
         .toList();
-    if (core.length != 5 || core.first != 'ZH') {
-      return '机器码格式不对，应为 ZH-XXXX-XXXX-XXXX-XXXX'
-          '（可带平台段，如 ZH-IOS-XXXX-XXXX-XXXX-XXXX）。';
+    if (core.length != 5 || (core.first != 'BQL' && core.first != 'ZH')) {
+      return '机器码格式不对，应为 BQL-XXXX-XXXX-XXXX-XXXX'
+          '（可带平台段，如 BQL-IOS-XXXX-XXXX-XXXX-XXXX）。';
     }
     final groupPattern = RegExp(r'^[A-Z0-9]{4}$');
     for (var i = 1; i < core.length; i++) {
       if (!groupPattern.hasMatch(core[i])) {
         return '机器码格式不对：每段应为 4 位字母或数字，'
-            '形如 ZH-XXXX-XXXX-XXXX-XXXX。';
+            '形如 BQL-XXXX-XXXX-XXXX-XXXX。';
       }
     }
-    // 平台段最多出现一次，且只能在 ZH 前后相邻位置。
+    // 平台段最多出现一次，且只能在 BQL 前后相邻位置。
     final platformCount = parts.length - core.length;
     if (platformCount > 1) return '机器码里平台段重复，请核对后重新粘贴。';
     return null;

@@ -1,9 +1,9 @@
-# 知禾（主 App）
+# 冰淇淋（主 App）
 
 复刻微商进销存 5.7.5 核心功能，方案一清爽白底深绿界面。
 已删除：打印 / 广告 / 会员 / 登录 / 云同步 / 商品有效期 / 商品描述 / 扫码 / 保存并新增。
 
-- App 名：知禾；包名：`com.zhihe.app`
+- App 名：冰淇淋；包名：`com.zhihe.app`
 - 金额一律整数分存储，SQLite 事务保证订单编辑/删除时库存回滚不重复扣减。
 - 历史订单保存成交价与成本快照，改价/删商品/删客户不影响旧账（软删 + 名称快照）。
 
@@ -16,7 +16,7 @@ lib/
   main.dart            入口、激活门、底部五栏（订单/商品/客户/统计/我的）
   models.dart          金额/数量/日期格式化、订单类型、明细草稿
   db.dart              SQLite 建表与全部业务数据逻辑
-  services.dart        激活验签、备份 .zhb、Excel(xlsx) 导出/导入、图片
+  services.dart        激活验签、备份 .bql、Excel(xlsx) 导出/导入、图片
   xlsx.dart            真 .xlsx 编解码（OOXML，复用 archive，无新依赖）
   pages/
     common.dart        橙色顶栏、表单行、缩略图等共用组件
@@ -34,7 +34,7 @@ lib/
 ## CI 编译（GitHub Actions）
 
 ```bash
-flutter create --org com.zhihe --project-name zhihe --platforms=android,ios .
+flutter create --org com.zhihe --project-name bingqilin --platforms=android,ios .
 # 上面命令会生成 android/ ios/ 并保留已有 lib/ 与 pubspec.yaml
 # （若 pubspec.yaml 被覆盖，需先备份再还原；建议 create 到临时目录后只拷 android/ ios/）
 ```
@@ -43,7 +43,7 @@ flutter create --org com.zhihe --project-name zhihe --platforms=android,ios .
 
 ```bash
 mkdir /tmp/scaffold && cd /tmp/scaffold
-flutter create --org com.zhihe --project-name zhihe --platforms=android,ios .
+flutter create --org com.zhihe --project-name bingqilin --platforms=android,ios .
 cp -r android ios "$GITHUB_WORKSPACE/app/"
 cd "$GITHUB_WORKSPACE/app"
 ```
@@ -51,13 +51,13 @@ cd "$GITHUB_WORKSPACE/app"
 然后改名与权限：
 
 1. Android：`android/app/src/main/AndroidManifest.xml` 中
-   `android:label="知禾"`；包名由 `--org com.zhihe --project-name zhihe`
+   `android:label="冰淇淋"`；包名由 `--org com.zhihe --project-name bingqilin`
    生成为 `com.zhihe.zhihe`，需改为 `com.zhihe.app`
    （改 `android/app/build.gradle` 的 `applicationId` 与 namespace，
    及 `MainActivity` 所在包目录）。
    相册/拍照由 image_picker 处理，现代 Android/iOS 无需额外声明；
    如需相机权限，image_picker 会走系统相机 Intent。
-2. iOS：`ios/Runner/Info.plist` 中 `CFBundleDisplayName` 改为 `知禾`，
+2. iOS：`ios/Runner/Info.plist` 中 `CFBundleDisplayName` 改为 `冰淇淋`，
    并添加权限说明（审核与系统弹窗需要）：
    `NSPhotoLibraryUsageDescription`（选择商品照片）、
    `NSCameraUsageDescription`（拍摄商品照片）。
@@ -74,13 +74,13 @@ cd "$GITHUB_WORKSPACE/app"
 - 激活码：`base64url(payloadJson) + '.' + base64url(ed25519签名)`，
   payload `{v:2, mid:机器码, exp:unix秒(0=永久), iat:签发时间, days:天数, jti:唯一编号}`（兼容旧 v1）。
 - App 内只内置 Ed25519 公钥验签（`lib/services.dart` 的 `kPublicKeyHex`），
-  私钥只在「知禾授权管理」工具中。
+  私钥只在「冰淇淋授权管理」工具中。
 - 到期锁定业务，但可导出备份与续期；每个激活码每台只能用一次
   （已用指纹存本机、不进备份、恢复不覆盖），重复使用拒绝且不增加
   有效期，续期必须用新码；
   记录最大见过时间，系统时间倒退超 1 天锁定并提示。
 
-## 备份 .zhb
+## 备份 .bql
 
 zip 结构：`manifest.json`（version/created_at/counts/sha256）、
 `data.json`（全表）、`images/`（商品图片）。

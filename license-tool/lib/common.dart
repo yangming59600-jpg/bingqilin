@@ -5,9 +5,9 @@ import 'package:share_plus/share_plus.dart';
 import 'theme.dart';
 
 /// 界面风格主题色（默认原版橙，设置→界面风格可切换）。
-Color get kZhiheOrange => uiPalette.primary;
-Color get kZhiheOrangeDark => uiPalette.dark;
-Color get kZhiheOrangeLight => uiPalette.pale;
+Color get kBingQiLinOrange => uiPalette.primary;
+Color get kBingQiLinOrangeDark => uiPalette.dark;
+Color get kBingQiLinOrangeLight => uiPalette.pale;
 
 String formatDateTime(int unixSec) {
   if (unixSec == 0) return '永久';

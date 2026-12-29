@@ -1,5 +1,5 @@
-name: zhihe_license
-description: 知禾授权管理 — 离线生成知禾一机一码激活码（仅授权方本人使用）。
+name: bingqilin_license
+description: 冰淇淋授权管理 — 离线生成冰淇淋一机一码激活码（仅授权方本人使用）。
 publish_to: "none"
 version: 1.0.0+1
 

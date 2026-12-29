@@ -228,7 +228,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   (String, Color) _statusOf(LicenseRecord record) {
-    if (record.isPermanent) return ('永久', kZhiheOrangeDark);
+    if (record.isPermanent) return ('永久', kBingQiLinOrangeDark);
     final remaining = record.remainingDays ?? 0;
     if (remaining <= 0) return ('已过期', Colors.red);
     if (remaining <= 30) return ('剩 $remaining 天', Color(0xFFB7791F));

@@ -1,6 +1,6 @@
-# 知禾授权管理（zhihe_license）
+# 冰淇淋授权管理（bingqilin_license）
 
-知禾纯离线进销存的授权管理工具，**仅授权方本人使用**。离线按机器码生成
+冰淇淋纯离线进销存的授权管理工具，**仅授权方本人使用**。离线按机器码生成
 Ed25519 签名的激活码，支持 iOS + 安卓。无账号、无服务器、无联网。
 
 ## 功能
@@ -56,10 +56,10 @@ payload = {"v":2,"mid":"机器码","exp":到期unix秒(0=永久),
 
 ```bash
 # 在空目录生成平台骨架（org 与 project-name 必须一致）
-flutter create --org com.zhihe --project-name zhihe_license zhihe_license_scaffold
+flutter create --org com.zhihe --project-name bingqilin_license bingqilin_license_scaffold
 
 # 把本工程的 pubspec.yaml、analysis_options.yaml、lib/ 覆盖进骨架后：
-cd zhihe_license_scaffold
+cd bingqilin_license_scaffold
 flutter pub get
 flutter analyze
 flutter build apk --release        # 安卓
@@ -68,7 +68,7 @@ flutter build ios --release --no-codesign   # iOS（再走自签流程）
 
 注意：
 
-- 应用显示名「知禾授权管理」需在平台骨架里设置：
+- 应用显示名「冰淇淋授权管理」需在平台骨架里设置：
   Android `android/app/src/main/AndroidManifest.xml` 的 `android:label`，
   iOS `ios/Runner/Info.plist` 的 `CFBundleDisplayName`。
 - iOS 分享文件到部分 App 时如需锚点矩形（iPad），再给

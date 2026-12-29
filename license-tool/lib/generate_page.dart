@@ -258,7 +258,7 @@ class _GeneratePageState extends State<GeneratePage> {
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
-            hintText: 'ZH-XXXX-XXXX-XXXX-XXXX',
+            hintText: 'BQL-XXXX-XXXX-XXXX-XXXX',
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
               tooltip: '粘贴',
@@ -427,10 +427,10 @@ class _GeneratePageState extends State<GeneratePage> {
 
   Widget _buildNoKeyBanner() {
     return Card(
-      color: kZhiheOrangeLight,
+      color: kBingQiLinOrangeLight,
       margin: const EdgeInsets.only(bottom: 16),
       child: ListTile(
-        leading: Icon(Icons.key_off, color: kZhiheOrangeDark),
+        leading: Icon(Icons.key_off, color: kBingQiLinOrangeDark),
         title: const Text('尚未导入私钥'),
         subtitle: const Text('首次使用需在「设置」页粘贴导入私钥后才能生成激活码。'),
         trailing: TextButton(
@@ -444,7 +444,7 @@ class _GeneratePageState extends State<GeneratePage> {
   Widget _buildResultCard() {
     final code = _resultCode!;
     return Card(
-      color: kZhiheOrangeLight,
+      color: kBingQiLinOrangeLight,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

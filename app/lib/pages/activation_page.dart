@@ -45,7 +45,7 @@ class _ActivationPageState extends State<ActivationPage> {
 
   Future<void> _exportBackup() async {
     final f = await Backup.exportToFile();
-    await Files.shareFile(f.path, text: '知禾备份');
+    await Files.shareFile(f.path, text: '冰淇淋备份');
   }
 
   @override
@@ -59,10 +59,10 @@ class _ActivationPageState extends State<ActivationPage> {
       notice =
           '授权已于 ${fmtDate(s.exp * 1000)} 到期，业务已锁定。每个激活码只能使用一次，输入新的激活码即可续期；到期期间仍可导出备份。';
     } else {
-      notice = '知禾为离线授权软件，一机一码，每个激活码只能使用一次。请把机器码发给授权方获取激活码。';
+      notice = '冰淇淋为离线授权软件，一机一码，每个激活码只能使用一次。请把机器码发给授权方获取激活码。';
     }
     return Scaffold(
-      appBar: orangeAppBar('知禾 · 激活'),
+      appBar: orangeAppBar('冰淇淋 · 激活'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -70,7 +70,7 @@ class _ActivationPageState extends State<ActivationPage> {
           Icon(Icons.eco_outlined, size: 64, color: kOrange),
           const SizedBox(height: 12),
           const Center(
-              child: Text('知禾',
+              child: Text('冰淇淋',
                   style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700))),
           const SizedBox(height: 16),
           Text(notice, style: const TextStyle(color: Colors.black54)),

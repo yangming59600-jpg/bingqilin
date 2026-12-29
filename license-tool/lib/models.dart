@@ -15,7 +15,7 @@ class LicenseRecord {
 
   final int? id;
 
-  /// 机器码，如 ZH-XXXX-XXXX-XXXX（可能带平台段，如 ZH-IOS-XXXX-XXXX-XXXX）。
+  /// 机器码，如 BQL-XXXX-XXXX-XXXX（可能带平台段，如 BQL-IOS-XXXX-XXXX-XXXX；旧 ZH- 亦可）。
   final String machineCode;
 
   /// 'iOS' 或 'Android'（记录用，不进入激活码 payload）。

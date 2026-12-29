@@ -19,7 +19,7 @@ import 'stats_page.dart';
 /// 不用大圆角卡片）。按原版 index→setup/productSet/tool/dataOutput
 /// 层级重排（见子菜单检查清单）：头像/名称→界面风格（首项，6 套只换
 /// 颜色）→店铺信息→商品设置/工具箱/数据导出与备份/设置（二级页）
-/// →授权状态→关于知禾。不再把价格档位/类别/客户/库存等平铺重复。
+/// →授权状态→关于冰淇淋。不再把价格档位/类别/客户/库存等平铺重复。
 /// 头像与名称可改（用户授权新增）；原版「我的」无截图，分组顺序为
 /// 按原版层级近似，不宣称与原版逐项一致。
 class MinePage extends StatefulWidget {
@@ -193,15 +193,15 @@ class _MinePageState extends State<MinePage> {
     if (pwd == null) return;
     final f = await Backup.exportToFile(
         password: pwd.isEmpty ? null : pwd);
-    await Files.shareFile(f.path, text: '知禾备份文件');
+    await Files.shareFile(f.path, text: '冰淇淋备份文件');
   }
 
   Future<void> _restore([BuildContext? ctx]) async {
     final context = ctx ?? this.context;
     final picked = await FilePicker.platform.pickFiles(
-      dialogTitle: '选择知禾备份文件',
+      dialogTitle: '选择冰淇淋备份文件',
       type: FileType.custom,
-      allowedExtensions: ['zhb'],
+      allowedExtensions: ['bql', 'zhb'],
     );
     final path = picked?.files.single.path;
     if (path == null) return;
@@ -275,7 +275,7 @@ class _MinePageState extends State<MinePage> {
     );
     if (idx == null) return;
     final f = await options[idx].$2();
-    await Files.shareFile(f.path, text: '知禾导出-${options[idx].$1}');
+    await Files.shareFile(f.path, text: '冰淇淋导出-${options[idx].$1}');
   }
 
   Future<void> _importMenu([BuildContext? ctx]) async {
@@ -462,7 +462,7 @@ class _MinePageState extends State<MinePage> {
                   children: [
                     Row(children: [
                       Flexible(
-                        child: Text(_shopName.isEmpty ? '知禾' : _shopName,
+                        child: Text(_shopName.isEmpty ? '冰淇淋' : _shopName,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 color: kInk,
@@ -542,15 +542,15 @@ class _MinePageState extends State<MinePage> {
         _group('授权', [
           _entry(Icons.verified_outlined, '授权状态',
               value: _activationSubtitle, onTap: _activationDetail),
-          _entry(Icons.info_outline, '关于知禾',
+          _entry(Icons.info_outline, '关于冰淇淋',
               value: '版本 1.0.0',
               // 自绘中文关于弹窗：系统关于弹窗会带英文许可证页，不用。
               onTap: () => showDialog<void>(
                     context: context,
                     builder: (c) => AlertDialog(
-                      title: const Text('知禾'),
+                      title: const Text('冰淇淋'),
                       content: const Text('版本 1.0.0\n\n'
-                          '知禾：商品多价格档位、客户绑价、'
+                          '冰淇淋：商品多价格档位、客户绑价、'
                           '供应商进货、销售订单、库存、财务与利润报表，数据只保存在本机，'
                           '备份文件可在安卓与苹果之间互通恢复。'),
                       actions: [

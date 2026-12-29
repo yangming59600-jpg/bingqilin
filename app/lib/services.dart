@@ -81,10 +81,19 @@ class ActivationStatus {
 }
 
 class Activation {
-  /// 机器码：ZH- + base32(sha256(设备标识+随机种子)前10字节) 分组。种子存本地。
+  /// 机器码：BQL- + base32(sha256(设备标识+随机种子)前10字节) 分组。种子存本地。
   static Future<String> machineCode() async {
     final existing = await DB.setting('machine_code');
-    if (existing != null && existing.isNotEmpty) return existing;
+    if (existing != null && existing.isNotEmpty) {
+      // 改名迁移：旧机器码 ZH-XXXX… 显示为 BQL-XXXX…（后缀不变，
+      // 已激活状态在 settings 里不受影响，旧激活码校验时也兼容 ZH-）。
+      if (existing.startsWith('ZH-')) {
+        final migrated = 'BQL-${existing.substring(3)}';
+        await DB.setSetting('machine_code', migrated);
+        return migrated;
+      }
+      return existing;
+    }
     var seed = await DB.setting('activation_seed');
     if (seed == null || seed.isEmpty) {
       final rnd = Random.secure();
@@ -100,7 +109,7 @@ class Activation {
       code32.substring(8, 12),
       code32.substring(12, 16),
     ].join('-');
-    final code = 'ZH-$grouped';
+    final code = 'BQL-$grouped';
     await DB.setSetting('machine_code', code);
     return code;
   }
@@ -210,16 +219,17 @@ class Activation {
     if (version != 1 && version != 2) return '激活码版本不支持';
     final mid = '${payload['mid'] ?? ''}';
     final myCode = await machineCode();
-    // 兼容带平台段的机器码（如 ZH-IOS-XXXX-…）：去掉平台段后与本机
+    // 兼容带平台段的机器码（如 BQL-IOS-XXXX-…）及改名前旧码 ZH-…：去掉平台段、统一前缀后与本机
     // 机器码比对。平台段都不是 4 位分组，不会误伤正常机器码分组。
     const platformTokens = {
       'IOS', 'IPHONE', 'APPLE', 'I', 'ANDROID', 'AND', 'A'
     };
-    final coreMid = mid
+    var coreMid = mid
         .toUpperCase()
         .split('-')
         .where((s) => !platformTokens.contains(s))
         .join('-');
+    if (coreMid.startsWith('ZH-')) coreMid = 'BQL-${coreMid.substring(3)}';
     if (coreMid != myCode) return '激活码与本机机器码不匹配';
     // v2 必须带唯一编号；v1 旧码无编号，靠整码指纹做一次性识别。
     final jti = '${payload['jti'] ?? ''}'.trim();
@@ -300,10 +310,10 @@ class Files {
   }
 }
 
-// ================= 备份 .zhb =================
+// ================= 备份 .bql（兼容旧 .zhb） =================
 // 结构：zip(manifest.json, data.json, images/*)
 // manifest: {app, version, created_at, counts, sha256(data.json)}
-// 可选密码：整个 zip 以 AES-256-CBC 加密，文件头 ZHBE1 + salt16 + iv16，
+// 可选密码：整个 zip 以 AES-256-CBC 加密，文件头 BQLE1 + salt16（兼容旧 ZHBE1） + iv16，
 // 密钥 = PBKDF2-HMAC-SHA256(password, salt, 100000, 32)。
 
 class BackupInfo {
@@ -314,7 +324,8 @@ class BackupInfo {
 }
 
 class Backup {
-  static const _magic = 'ZHBE1';
+  static const _magic = 'BQLE1';
+  static const _legacyMagic = 'ZHBE1';
   static const _authKeys = {
     'machine_code',
     'activation_seed',
@@ -353,7 +364,7 @@ class Backup {
     final dataJson = utf8.encode(jsonEncode(data));
     final counts = {for (final e in data.entries) e.key: e.value.length};
     final manifest = {
-      'app': 'zhihe',
+      'app': 'bingqilin',
       // v2：data 含 warehouses/product_skus/sku_stock（DB.tables 同步）；
       // 旧备份无此三表，恢复时 DB.restoreAll 按旧文本回填。
       'version': 2,
@@ -391,7 +402,8 @@ class Backup {
   static bool isEncrypted(List<int> bytes) {
     if (bytes.length <= 5) return false;
     try {
-      return utf8.decode(bytes.sublist(0, 5)) == _magic;
+      final head = utf8.decode(bytes.sublist(0, 5));
+      return head == _magic || head == _legacyMagic;
     } catch (_) {
       return false;
     }
@@ -441,7 +453,9 @@ class Backup {
     if (manifest == null || dataBytes == null) {
       throw const FormatException('备份文件不完整，缺少清单或数据。');
     }
-    if (manifest['app'] != 'zhihe') throw const FormatException('不是知禾备份文件');
+    if (manifest['app'] != 'bingqilin' && manifest['app'] != 'zhihe') {
+      throw const FormatException('不是冰淇淋备份文件');
+    }
     final hash = cr.sha256.convert(dataBytes).toString();
     if (hash != manifest['sha256']) {
       throw const FormatException('备份完整性校验失败，文件可能已损坏。');
@@ -462,7 +476,7 @@ class Backup {
     final dir = await getTemporaryDirectory();
     final ts = DateTime.now();
     final name =
-        '${prefix ?? '知禾备份'}-${ts.year}${ts.month.toString().padLeft(2, '0')}${ts.day.toString().padLeft(2, '0')}-${ts.hour.toString().padLeft(2, '0')}${ts.minute.toString().padLeft(2, '0')}${ts.second.toString().padLeft(2, '0')}.zhb';
+        '${prefix ?? '冰淇淋备份'}-${ts.year}${ts.month.toString().padLeft(2, '0')}${ts.day.toString().padLeft(2, '0')}-${ts.hour.toString().padLeft(2, '0')}${ts.minute.toString().padLeft(2, '0')}${ts.second.toString().padLeft(2, '0')}.bql';
     final f = File(p.join(dir.path, name));
     await f.writeAsBytes(bytes);
     return f;
@@ -477,7 +491,7 @@ class Backup {
       final dir = Directory(p.join((await Files.docsDir()).path, 'backups'));
       if (!await dir.exists()) await dir.create(recursive: true);
       final bytes = await buildBytes();
-      await File(p.join(dir.path, 'auto-$today.zhb')).writeAsBytes(bytes);
+      await File(p.join(dir.path, 'auto-$today.bql')).writeAsBytes(bytes);
       await DB.setSetting('last_auto_backup', today);
       final files = await dir
           .list()
@@ -499,7 +513,7 @@ class Backup {
     final dir = Directory(p.join((await Files.docsDir()).path, 'backups'));
     if (!await dir.exists()) await dir.create(recursive: true);
     final ts = DateTime.now().millisecondsSinceEpoch;
-    await File(p.join(dir.path, 'before-restore-$ts.zhb'))
+    await File(p.join(dir.path, 'before-restore-$ts.bql'))
         .writeAsBytes(await buildBytes());
     await DB.restoreAll(info.data);
     final imgDir = await Files.imagesDir();
@@ -602,7 +616,7 @@ class Exporter {
         info.detail[pid] ?? '',
       ]);
     }
-    return _writeXlsx('知禾-商品.xlsx', '商品', rows);
+    return _writeXlsx('冰淇淋-商品.xlsx', '商品', rows);
   }
 
   static Future<File> partners(String kind) async {
@@ -629,7 +643,7 @@ class Exporter {
       ]);
     }
     return _writeXlsx(
-        isCust ? '知禾-客户.xlsx' : '知禾-供应商.xlsx', isCust ? '客户' : '供应商', rows);
+        isCust ? '冰淇淋-客户.xlsx' : '冰淇淋-供应商.xlsx', isCust ? '客户' : '供应商', rows);
   }
 
   static Future<File> orders() async {
@@ -663,7 +677,7 @@ class Exporter {
         ]);
       }
     }
-    return _writeXlsx('知禾-订单.xlsx', '订单', rows);
+    return _writeXlsx('冰淇淋-订单.xlsx', '订单', rows);
   }
 
   static Future<File> stock() async {
@@ -689,7 +703,7 @@ class Exporter {
         info.detail[pid] ?? '',
       ]);
     }
-    return _writeXlsx('知禾-库存.xlsx', '库存', rows);
+    return _writeXlsx('冰淇淋-库存.xlsx', '库存', rows);
   }
 
   static Future<File> finance() async {
@@ -717,7 +731,7 @@ class Exporter {
         pay['order_id'] == null ? '独立收付款' : '订单#${asInt(pay['order_id'])}',
       ]);
     }
-    return _writeXlsx('知禾-财务.xlsx', '财务', rows);
+    return _writeXlsx('冰淇淋-财务.xlsx', '财务', rows);
   }
 
   static Future<File> debts() async {
@@ -737,14 +751,14 @@ class Exporter {
         }
       }
     }
-    return _writeXlsx('知禾-欠款.xlsx', '欠款', rows);
+    return _writeXlsx('冰淇淋-欠款.xlsx', '欠款', rows);
   }
 
   static Future<File> report(int fromMs, int toMs) async {
     final s = await DB.summary(fromMs, toMs);
     final d = await DB.totalDebts();
     final rows = <List<Object?>>[
-      ['知禾报表', '${fmtDate(fromMs)} 至 ${fmtDate(toMs)}'],
+      ['冰淇淋报表', '${fmtDate(fromMs)} 至 ${fmtDate(toMs)}'],
       ['销售额', Xlsx.money(s['sales']!)],
       ['销售退货', Xlsx.money(s['saleReturn']!)],
       ['净销售额', Xlsx.money(s['netSales']!)],
@@ -761,7 +775,7 @@ class Exporter {
       ['应付欠款合计', Xlsx.money(d['payable']!)],
       ['库存成本总值', Xlsx.money(await DB.stockCostValue())],
     ];
-    return _writeXlsx('知禾-报表.xlsx', '报表', rows);
+    return _writeXlsx('冰淇淋-报表.xlsx', '报表', rows);
   }
 }
 

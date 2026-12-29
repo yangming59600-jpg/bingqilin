@@ -15,13 +15,13 @@ Future<void> main() async {
   applyUiTheme(await LicenseStore.instance.readSetting('ui_theme'));
   // 首帧前就把状态栏设成主题色，避免打开瞬间白条。
   SystemChrome.setSystemUIOverlayStyle(uiSystemOverlayStyle);
-  runApp(const ZhiheLicenseApp());
+  runApp(const BingQiLinLicenseApp());
 }
 
-/// 知禾授权管理：仅授权方本人使用的离线激活码生成工具。
+/// 冰淇淋授权管理：仅授权方本人使用的离线激活码生成工具。
 /// 纯离线，无账号、无服务器；私钥由使用者导入，只存本机沙盒。
-class ZhiheLicenseApp extends StatelessWidget {
-  const ZhiheLicenseApp({super.key});
+class BingQiLinLicenseApp extends StatelessWidget {
+  const BingQiLinLicenseApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -29,11 +29,11 @@ class ZhiheLicenseApp extends StatelessWidget {
       valueListenable: uiThemeId,
       builder: (context, _, __) {
         final colorScheme = ColorScheme.fromSeed(
-          seedColor: kZhiheOrange,
-          primary: kZhiheOrange,
+          seedColor: kBingQiLinOrange,
+          primary: kBingQiLinOrange,
         );
         return MaterialApp(
-      title: '知禾授权管理',
+      title: '冰淇淋授权管理',
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
       localizationsDelegates: const [
@@ -47,7 +47,7 @@ class ZhiheLicenseApp extends StatelessWidget {
         colorScheme: colorScheme,
         scaffoldBackgroundColor: uiPalette.pageBg,
         appBarTheme: AppBarTheme(
-          // 与知禾一致：所有主题顶栏主题色底+白字，只换颜色不换形态。
+          // 与冰淇淋一致：所有主题顶栏主题色底+白字，只换颜色不换形态。
           // 状态栏同色铺满（安卓靠 statusBarColor，iOS 靠顶栏背景延伸）。
           systemOverlayStyle: uiSystemOverlayStyle,
           backgroundColor: uiPalette.appBarBg,
@@ -61,16 +61,16 @@ class ZhiheLicenseApp extends StatelessWidget {
           actionsIconTheme: const IconThemeData(color: Colors.white),
         ),
         navigationBarTheme: NavigationBarThemeData(
-          indicatorColor: kZhiheOrangeLight,
-          // 未选中固定深灰 #333（与知禾底栏一致），不随主题变。
+          indicatorColor: kBingQiLinOrangeLight,
+          // 未选中固定深灰 #333（与冰淇淋底栏一致），不随主题变。
           iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
               color: states.contains(WidgetState.selected)
-                  ? kZhiheOrangeDark
+                  ? kBingQiLinOrangeDark
                   : const Color(0xFF333333))),
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return TextStyle(
-                color: kZhiheOrangeDark,
+                color: kBingQiLinOrangeDark,
                 fontWeight: FontWeight.bold,
               );
             }
@@ -79,7 +79,7 @@ class ZhiheLicenseApp extends StatelessWidget {
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            backgroundColor: kZhiheOrange,
+            backgroundColor: kBingQiLinOrange,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4)),
@@ -87,8 +87,8 @@ class ZhiheLicenseApp extends StatelessWidget {
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            foregroundColor: kZhiheOrangeDark,
-            side: BorderSide(color: kZhiheOrange),
+            foregroundColor: kBingQiLinOrangeDark,
+            side: BorderSide(color: kBingQiLinOrange),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4)),
           ),
@@ -96,7 +96,7 @@ class ZhiheLicenseApp extends StatelessWidget {
         inputDecorationTheme: InputDecorationTheme(
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(4),
-            borderSide: BorderSide(color: kZhiheOrange, width: 1.5),
+            borderSide: BorderSide(color: kBingQiLinOrange, width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(4),
@@ -114,9 +114,9 @@ class ZhiheLicenseApp extends StatelessWidget {
         chipTheme: ChipThemeData(
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(4)),
-          selectedColor: kZhiheOrangeLight,
+          selectedColor: kBingQiLinOrangeLight,
           labelStyle: const TextStyle(color: Colors.black87),
-          side: BorderSide(color: kZhiheOrange),
+          side: BorderSide(color: kBingQiLinOrange),
         ),
       ),
       // 全局状态栏跟随主题，换主题整树重建即时生效，不留白色缺块。
@@ -160,7 +160,7 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: Text('知禾授权管理 · ${titles[_tab]}',
+        title: Text('冰淇淋授权管理 · ${titles[_tab]}',
             style: const TextStyle(
                 color: Colors.white,
                 fontSize: 18,

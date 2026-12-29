@@ -259,7 +259,7 @@ class _PartnersPageState extends State<PartnersPage> {
   /// 导出当前列表（客户/供应商）为表格文件并分享。
   Future<void> _exportPartners() async {
     final f = await Exporter.partners(widget.kind);
-    await Files.shareFile(f.path, text: '知禾导出-$_title');
+    await Files.shareFile(f.path, text: '冰淇淋导出-$_title');
   }
 
   Future<void> _pickFilter() async {

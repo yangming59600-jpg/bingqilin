@@ -1,8 +1,8 @@
-# 知禾 + 知禾授权管理：GitHub Actions 打包
+# 冰淇淋 + 冰淇淋授权管理：GitHub Actions 打包
 # - macos：未签名 IPA（flutter build ios --no-codesign 后打包 Payload）
 # - ubuntu：APK（flutter build apk --release）
-# 仓库根目录即 zhihe/，两个 Flutter 工程分别在 app/ 与 license-tool/。
-name: Build ZhiHe
+# 仓库根目录即工程根目录，两个 Flutter 工程分别在 app/ 与 license-tool/。
+name: Build BingQiLin
 
 on:
   push:
@@ -19,19 +19,19 @@ concurrency:
 jobs:
   build-ios:
     name: iOS unsigned IPA (${{ matrix.name }})
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - dir: app
-            name: zhihe
-            ipa_name: 知禾-unsigned.ipa
-            display_name: 知禾
+            name: bingqilin
+            ipa_name: 冰淇淋-unsigned.ipa
+            display_name: 冰淇淋
           - dir: license-tool
             name: license-tool
-            ipa_name: 知禾授权管理-unsigned.ipa
-            display_name: 知禾授权管理
+            ipa_name: 冰淇淋授权管理-unsigned.ipa
+            display_name: 冰淇淋授权管理
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -173,13 +173,13 @@ jobs:
       matrix:
         include:
           - dir: app
-            name: zhihe
-            apk_name: 知禾.apk
-            display_name: 知禾
+            name: bingqilin
+            apk_name: 冰淇淋.apk
+            display_name: 冰淇淋
           - dir: license-tool
             name: license-tool
-            apk_name: 知禾授权管理.apk
-            display_name: 知禾授权管理
+            apk_name: 冰淇淋授权管理.apk
+            display_name: 冰淇淋授权管理
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -271,10 +271,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.gradle/init.d"
-          cat > "$HOME/.gradle/init.d/zhihe-sdk.gradle" <<'GRADLE_EOF'
-          // ZhiHe: unify compileSdk 36 / targetSdk 36 / minSdk 24 for app + all plugin subprojects
+          cat > "$HOME/.gradle/init.d/bingqilin-sdk.gradle" <<'GRADLE_EOF'
+          // BingQiLin: unify compileSdk 36 / targetSdk 36 / minSdk 24 for app + all plugin subprojects
           allprojects { project ->
-              // ZhiHe: lintVital crashes with this AGP/JDK combo (NoSuchMethodError List.removeLast, run #17); skip vital lint in CI
+              // BingQiLin: lintVital crashes with this AGP/JDK combo (NoSuchMethodError List.removeLast, run #17); skip vital lint in CI
               project.tasks.matching { it.name.startsWith('lintVital') }.configureEach { enabled = false }
               project.afterEvaluate {
                   def androidExt = project.extensions.findByName('android')
@@ -285,30 +285,30 @@ jobs:
                           try {
                               androidExt.setCompileSdk(36)
                           } catch (Exception e2) {
-                              println "ZhiHe SDK patch FAILED compileSdk ${project.path}: ${e2.message}"
+                              println "BingQiLin SDK patch FAILED compileSdk ${project.path}: ${e2.message}"
                           }
                       }
                       try {
                           androidExt.defaultConfig.targetSdkVersion(36)
                       } catch (Exception e) {
-                          println "ZhiHe SDK patch targetSdk skipped ${project.path}: ${e.message}"
+                          println "BingQiLin SDK patch targetSdk skipped ${project.path}: ${e.message}"
                       }
                       try {
                           androidExt.defaultConfig.minSdkVersion(24)
                       } catch (Exception e) {
-                          println "ZhiHe SDK patch minSdk skipped ${project.path}: ${e.message}"
+                          println "BingQiLin SDK patch minSdk skipped ${project.path}: ${e.message}"
                       }
                       try {
-                          println "ZhiHe SDK patch: ${project.path} compileSdk=${androidExt.compileSdk} targetSdk=${androidExt.defaultConfig.targetSdk} minSdk=${androidExt.defaultConfig.minSdk}"
+                          println "BingQiLin SDK patch: ${project.path} compileSdk=${androidExt.compileSdk} targetSdk=${androidExt.defaultConfig.targetSdk} minSdk=${androidExt.defaultConfig.minSdk}"
                       } catch (Exception e) {
-                          println "ZhiHe SDK patch applied: ${project.path}"
+                          println "BingQiLin SDK patch applied: ${project.path}"
                       }
                   }
               }
           }
           GRADLE_EOF
           echo "Init script written:"
-          cat "$HOME/.gradle/init.d/zhihe-sdk.gradle"
+          cat "$HOME/.gradle/init.d/bingqilin-sdk.gradle"
 
       - name: Pub get
         working-directory: ${{ matrix.dir }}
@@ -316,7 +316,7 @@ jobs:
 
       # 插件 compileSdk 低于 36 会让 checkReleaseAarMetadata 失败（androidx 依赖要求 36）：
       # file_picker 写死 34（Build #9 两安卓 job 失败，改后授权工具安卓已成功）；
-      # sqflite_android 仍为 35（知禾安卓失败）——上一版只改写死数字且只校验 file_picker，
+      # sqflite_android 仍为 35（冰淇淋安卓失败）——上一版只改写死数字且只校验 file_picker，
       # 没覆盖 sqflite 的写法。init.d 的 afterEvaluate 改值未生效，故在 pub get 后直接改
       # pub cache 里所有插件的 build.gradle(.kts)，覆盖全部写法：
       # 写死数字（compileSdk = 35 / compileSdkVersion 34 / compileSdk 35）、

@@ -1,20 +1,20 @@
-# 知禾（ZhiHe）· 纯离线进销存
+# 冰淇淋（BingQiLin）· 纯离线进销存
 
-参考微商进销存 5.7.5 核心功能重新开发的纯离线进销存/财务记账 App：商品（多价格档位）、客户绑价、供应商进货、销售/退货订单、库存、财务、利润报表；无登录、无会员、无广告、无打印、无云同步、无服务器。一机一码离线激活，.zhb 备份 iOS/安卓互通。
+参考微商进销存 5.7.5 核心功能重新开发的纯离线进销存/财务记账 App：商品（多价格档位）、客户绑价、供应商进货、销售/退货订单、库存、财务、利润报表；无登录、无会员、无广告、无打印、无云同步、无服务器。一机一码离线激活，.bql 备份 iOS/安卓互通。
 
-配套独立工具「知禾授权管理」：离线生成激活码（7/15/30/60/90/180/365/自定义/永久/续期），私钥只存在于授权工具一侧，知禾 App 内只内置公钥验签。
+配套独立工具「冰淇淋授权管理」：离线生成激活码（7/15/30/60/90/180/365/自定义/永久/续期），私钥只存在于授权工具一侧，冰淇淋 App 内只内置公钥验签。
 
 ## 工程结构
 
-仓库根目录即本目录（`zhihe/`）：
+仓库根目录即本目录（`bingqilin/`）：
 
 ```
-zhihe/
-├── app/                    # 知禾 App（Flutter，iOS+安卓）
+bingqilin/
+├── app/                    # 冰淇淋 App（Flutter，iOS+安卓）
 │   ├── lib/                # Dart 源码
 │   ├── android/ ios/       # 平台目录（工程手写；CI 缺失时自动补齐，见下）
 │   └── pubspec.yaml
-├── license-tool/           # 知禾授权管理工具（Flutter，iOS+安卓）
+├── license-tool/           # 冰淇淋授权管理工具（Flutter，iOS+安卓）
 │   ├── lib/
 │   ├── android/ ios/
 │   └── pubspec.yaml
@@ -24,12 +24,12 @@ zhihe/
 ├── 功能对照清单.md         # 与原版 5.7.5 逐项对照（85 页）
 ├── 已删除功能清单.md
 ├── 数据库结构说明.md       # SQLite schema，金额整数分
-├── 备份格式说明.md         # .zhb 格式（zip / 可选 AES 加密）
+├── 备份格式说明.md         # .bql 格式（zip / 可选 AES 加密）
 ├── 测试报告.md / 已知问题.md / 版本更新记录.md
-└── keys/                   # 授权密钥（私钥切勿提交公开仓库/打包进知禾 App）
+└── keys/                   # 授权密钥（私钥切勿提交公开仓库/打包进冰淇淋 App）
 ```
 
-> 安全：`keys/license_private.pem` 只能用于授权工具一侧，禁止打进知禾 App、禁止提交到公开仓库；知禾 App 只内置公钥。
+> 安全：`keys/license_private.pem` 只能用于授权工具一侧，禁止打进冰淇淋 App、禁止提交到公开仓库；冰淇淋 App 只内置公钥。
 
 ## 本地运行
 
@@ -50,12 +50,12 @@ flutter build ios --release --no-codesign      # iOS 未签名 .app: build/ios/i
 
 ## GitHub Actions 打包（未签名 IPA / APK）
 
-工作流 `.github/workflows/build.yml`，push 或手动 `workflow_dispatch` 触发，两个 App（知禾、授权工具）并行构建：
+工作流 `.github/workflows/build.yml`，push 或手动 `workflow_dispatch` 触发，两个 App（冰淇淋、授权工具）并行构建：
 
 | Job | 运行环境 | 产物（artifacts） |
 |---|---|---|
-| build-ios | macos-latest | `zhihe-unsigned-ipa`（知禾-unsigned.ipa）、`license-tool-unsigned-ipa`（知禾授权管理-unsigned.ipa） |
-| build-android | ubuntu-latest（JDK 17） | `zhihe-apk`（知禾.apk）、`license-tool-apk`（知禾授权管理.apk） |
+| build-ios | macos-latest | `bingqilin-unsigned-ipa`（冰淇淋-unsigned.ipa）、`license-tool-unsigned-ipa`（冰淇淋授权管理-unsigned.ipa） |
+| build-android | ubuntu-latest（JDK 17） | `bingqilin-apk`（冰淇淋.apk）、`license-tool-apk`（冰淇淋授权管理.apk） |
 
 关键步骤（workflow 内已写稳健处理）：
 

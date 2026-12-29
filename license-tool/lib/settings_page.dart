@@ -6,7 +6,7 @@ import 'license_service.dart';
 import 'store.dart';
 import 'theme.dart';
 
-/// 设置页：首项界面风格（与知禾「我的/设置」首项位置一致，6 套只换颜色），
+/// 设置页：首项界面风格（与冰淇淋「我的/设置」首项位置一致，6 套只换颜色），
 /// 其后私钥导入/备份/恢复/清除，记录备份导出/导入。
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -70,7 +70,7 @@ class _SettingsPageState extends State<SettingsPage> {
         context,
         title: '覆盖已有私钥？',
         content: '本机已经导入过私钥。继续导入会覆盖它，'
-            '请确认粘贴的是正确的知禾授权私钥。',
+            '请确认粘贴的是正确的冰淇淋授权私钥。',
         confirmText: '覆盖导入',
       );
       if (!ok || !mounted) return;
@@ -79,7 +79,7 @@ class _SettingsPageState extends State<SettingsPage> {
       await LicenseStore.instance.savePrivateKey(input);
       _privateKeyController.clear();
       if (mounted) {
-        showSnack(context, '私钥导入成功，已与知禾软件公钥校验一致，可以生成激活码了。');
+        showSnack(context, '私钥导入成功，已与冰淇淋软件公钥校验一致，可以生成激活码了。');
       }
     });
   }
@@ -172,11 +172,11 @@ class _SettingsPageState extends State<SettingsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        // 首项：界面风格（原版式扁平列表行，与知禾「我的」首项一致）
+        // 首项：界面风格（原版式扁平列表行，与冰淇淋「我的」首项一致）
         Container(
           color: Colors.white,
           child: ListTile(
-            leading: Icon(Icons.palette_outlined, color: kZhiheOrange),
+            leading: Icon(Icons.palette_outlined, color: kBingQiLinOrange),
             title: const Text('界面风格'),
             subtitle: Text('当前：${uiPalette.name}，只换颜色不换样子'),
             trailing: const Icon(Icons.chevron_right, color: Colors.black38),
@@ -196,8 +196,8 @@ class _SettingsPageState extends State<SettingsPage> {
         const SizedBox(height: 20),
         _sectionTitle(_hasKey ? '重新导入私钥' : '导入私钥（首次使用）'),
         const Text(
-          '粘贴知禾授权私钥种子（32 字节，64 位十六进制）。'
-          '导入时会校验它派生的公钥必须与知禾软件内置公钥一致，不符拒绝。'
+          '粘贴冰淇淋授权私钥种子（32 字节，64 位十六进制）。'
+          '导入时会校验它派生的公钥必须与冰淇淋软件内置公钥一致，不符拒绝。'
           '私钥只保存在本机应用沙盒内，不会上传（本工具纯离线）。',
         ),
         const SizedBox(height: 12),
@@ -279,8 +279,8 @@ class _SettingsPageState extends State<SettingsPage> {
           '· 私钥明文保存在本机应用沙盒数据库里，靠系统沙盒和手机锁屏保护；'
           '手机被解锁、刷机/越狱或整机备份被提取时私钥可能泄露，请设锁屏密码。\n'
           '· 纯离线激活无法远程撤销已发出的激活码，也不能绝对防破解；'
-          '到期与机器码校验在知禾软件本地完成。\n'
-          '· 知禾软件内置公钥：',
+          '到期与机器码校验在冰淇淋软件本地完成。\n'
+          '· 冰淇淋软件内置公钥：',
         ),
         const SizedBox(height: 6),
         const SelectableText(
@@ -303,16 +303,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildKeyStatusCard() {
     return Card(
-      color: _hasKey ? null : kZhiheOrangeLight,
+      color: _hasKey ? null : kBingQiLinOrangeLight,
       child: ListTile(
         leading: Icon(
           _hasKey ? Icons.verified_user : Icons.key_off,
-          color: kZhiheOrangeDark,
+          color: kBingQiLinOrangeDark,
         ),
         title: Text(_hasKey ? '私钥已导入' : '私钥未导入'),
         subtitle: Text(
           _hasKey
-              ? '已与知禾软件公钥校验一致，可以离线生成激活码。'
+              ? '已与冰淇淋软件公钥校验一致，可以离线生成激活码。'
               : '导入私钥后才能生成激活码。',
         ),
       ),

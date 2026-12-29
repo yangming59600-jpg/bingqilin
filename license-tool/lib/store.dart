@@ -140,18 +140,18 @@ class LicenseStore {
       throw StateError('尚未导入私钥，没有可备份的内容。');
     }
     final content = const JsonEncoder.withIndent('  ').convert({
-      'type': 'zhihe-license-private-key-backup',
+      'type': 'bingqilin-license-private-key-backup',
       'version': 1,
-      'warning': '本文件含知禾授权私钥原文，拿到它的人可以任意生成激活码。'
+      'warning': '本文件含冰淇淋授权私钥原文，拿到它的人可以任意生成激活码。'
           '请只存放在自己可控的安全位置，不要发给任何客户。',
       'publicKeyHex': LicenseService.expectedPublicKeyHex,
       'privateKeyHex': hex,
       'exportedAt': DateTime.now().toIso8601String(),
     });
     await _shareTextFile(
-      fileName: '知禾授权私钥备份.json',
+      fileName: '冰淇淋授权私钥备份.json',
       content: content,
-      shareText: '知禾授权私钥备份（含私钥原文，务必妥善保管）',
+      shareText: '冰淇淋授权私钥备份（含私钥原文，务必妥善保管）',
     );
   }
 
@@ -238,9 +238,9 @@ class LicenseStore {
     final checksum =
         sha256.convert(utf8.encode(jsonEncode(recordJson))).toString();
     final content = const JsonEncoder.withIndent('  ').convert({
-      'type': 'zhihe-license-records-backup',
+      'type': 'bingqilin-license-records-backup',
       'version': 1,
-      'app': '知禾授权管理',
+      'app': '冰淇淋授权管理',
       'exportedAt': DateTime.now().toIso8601String(),
       'count': recordJson.length,
       'sha256': checksum,
@@ -248,9 +248,9 @@ class LicenseStore {
     });
     final stamp = _fileStamp(DateTime.now());
     await _shareTextFile(
-      fileName: '知禾授权记录-$stamp.json',
+      fileName: '冰淇淋授权记录-$stamp.json',
       content: content,
-      shareText: '知禾授权记录备份（不含私钥）',
+      shareText: '冰淇淋授权记录备份（不含私钥）',
     );
   }
 
@@ -261,9 +261,10 @@ class LicenseStore {
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('备份文件格式不对。');
     }
-    if (decoded['type'] != 'zhihe-license-records-backup') {
+    if (decoded['type'] != 'bingqilin-license-records-backup' &&
+        decoded['type'] != 'zhihe-license-records-backup') {
       throw const FormatException(
-        '这不是知禾授权记录备份文件。'
+        '这不是冰淇淋授权记录备份文件。'
         '私钥备份请在「设置」里用私钥恢复导入。',
       );
     }

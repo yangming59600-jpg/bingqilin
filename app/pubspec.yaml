@@ -1,11 +1,11 @@
-name: zhihe
-description: 知禾
+name: bingqilin
+description: 冰淇淋
 publish_to: 'none'
 version: 1.0.0+1
 
-# App 名：知禾；包名 com.zhihe.app
-# 平台目录由 CI 执行 flutter create --org com.zhihe --project-name zhihe . 补齐，
-# 再把 AndroidManifest 的 label / iOS Info.plist 的 CFBundleDisplayName 改为「知禾」。
+# App 名：冰淇淋；包名 com.zhihe.app
+# 平台目录由 CI 执行 flutter create --org com.zhihe --project-name bingqilin . 补齐，
+# 再把 AndroidManifest 的 label / iOS Info.plist 的 CFBundleDisplayName 改为「冰淇淋」。
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

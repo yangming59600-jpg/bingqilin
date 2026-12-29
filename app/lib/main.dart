@@ -21,18 +21,18 @@ Future<void> main() async {
   applyUiTheme(await DB.setting('ui_theme')); // 界面风格（默认原版橙）
   // 首帧前就把状态栏设成主题色，避免打开瞬间白条。
   SystemChrome.setSystemUIOverlayStyle(uiSystemOverlayStyle);
-  runApp(const ZhiheApp());
+  runApp(const BingQiLinApp());
 }
 
-class ZhiheApp extends StatelessWidget {
-  const ZhiheApp({super.key});
+class BingQiLinApp extends StatelessWidget {
+  const BingQiLinApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: uiThemeId,
       builder: (context, _, __) => MaterialApp(
-      title: '知禾',
+      title: '冰淇淋',
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
       localizationsDelegates: const [

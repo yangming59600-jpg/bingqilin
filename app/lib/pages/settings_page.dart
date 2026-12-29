@@ -354,7 +354,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 kind: 'supplier', title: '供应商分类管理')),
         greyBand('关于'),
         const ListTile(
-          title: Text('知禾'),
+          title: Text('冰淇淋'),
           subtitle: Text('版本 1.0.0，数据只保存在本机'),
         ),
       ];

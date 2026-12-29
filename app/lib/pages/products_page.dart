@@ -480,7 +480,7 @@ class _ProductsPageState extends State<ProductsPage> {
   /// 导出商品为表格文件并分享。
   Future<void> _exportProducts() async {
     final f = await Exporter.products();
-    await Files.shareFile(f.path, text: '知禾导出-商品');
+    await Files.shareFile(f.path, text: '冰淇淋导出-商品');
   }
 
   /// 齿轮：直达商品设置（商品显示/库存预警/价格档位/类别/仓库），
