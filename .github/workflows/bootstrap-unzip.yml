@@ -1,0 +1,30 @@
+name: bootstrap-unzip
+on:
+  workflow_dispatch:
+  push:
+    paths: ['zhihe-source.zip']
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source over repo
+        run: |
+          set -e
+          test -f zhihe-source.zip
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          unzip -q zhihe-source.zip -d /tmp/src
+          if [ -d /tmp/src/zhihe-source ]; then cp -a /tmp/src/zhihe-source/. .; else cp -a /tmp/src/. .; fi
+          rm -f zhihe-source.zip
+          rm -rf keys
+          find . -name '*.jks' -delete
+          find . -name '*.keystore' -delete
+          find . -name 'id_rsa*' -delete
+          find . -name '*.pem' -delete
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Unzip zhihe-source.zip' || echo 'nothing to commit'
+          git push
